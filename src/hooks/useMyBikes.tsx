@@ -3,13 +3,13 @@ fetches fresh bikes from the API, and writes the fresh result back to AsyncStora
 shared query keys are what let invalidateQueries({ queryKey: ['myBikes]}) work properly across screens */
 
 
+import { API_URL } from '../config/api';
 import {useQuery} from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import axios from 'axios';
 import { api } from '../api/client';
 
-const API_URL='https://motospotbackend-production.up.railway.app';
 export const BIKES_KEY = 'motospot_my_bikes_cache';
 export const MY_BIKES_QUERY_KEY = ['myBikes'];
 
@@ -64,4 +64,4 @@ export function useMyBikes() {
         bikes: query.data ?? [], 
         getCachedBikes, 
     };
-}
+}

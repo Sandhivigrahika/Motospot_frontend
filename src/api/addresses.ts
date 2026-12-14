@@ -1,12 +1,6 @@
 // src/api/addresses.ts
-import * as SecureStore from 'expo-secure-store';
-
-const BASE = 'https://motospotbackend-production.up.railway.app';
-
-const getHeaders = async () => {
-  const token = await SecureStore.getItemAsync('accessToken');
-  return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-};
+// Uses the shared api client, so the auth token and session-expiry handling apply.
+import { api } from './client';
 
 export interface Address {
   id: string;
@@ -28,19 +22,11 @@ export interface AddressUpdatePayload {
 }
 
 export const fetchMyAddresses = async (): Promise<Address[]> => {
-  const headers = await getHeaders();
-  const res = await fetch(`${BASE}/address/my-addresses`, { headers });
-  if (!res.ok) throw new Error('Failed to fetch addresses');
-  return res.json();
+  const res = await api.get<Address[]>('/address/my-addresses');
+  return res.data;
 };
 
 export const updateAddress = async (address_id: string, payload: AddressUpdatePayload): Promise<string> => {
-  const headers = await getHeaders();
-  const res = await fetch(`${BASE}/address/${address_id}`, {
-    method: 'PUT',
-    headers,
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) throw new Error('Failed to update address');
-  return res.json();
+  const res = await api.put<string>(`/address/${address_id}`, payload);
+  return res.data;
 };

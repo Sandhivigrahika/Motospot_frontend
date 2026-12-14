@@ -1,5 +1,6 @@
 // src/screens/BookingListScreen.tsx
 
+import { API_URL } from '../config/api';
 import React, { useState, useCallback } from 'react';
 import {
   View,
@@ -23,7 +24,6 @@ import { api } from '../api/client';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
-const API_URL = 'https://motospotbackend-production.up.railway.app';
 
 interface Booking {
   id: string;
@@ -139,7 +139,7 @@ const BookingsListScreen = () => {
         }
       }
 
-      console.log('Bookings load error:', error);
+      if (__DEV__) console.warn('Bookings load error:', error);
       Alert.alert('Error', 'Failed to load bookings');
     } finally {
       setLoading(false);
@@ -264,7 +264,7 @@ const BookingsListScreen = () => {
 
       Alert.alert('Thank you!', 'Your feedback has been submitted');
     } catch (error: unknown) {
-      console.log('Feedback error:', error);
+      if (__DEV__) console.warn('Feedback error:', error);
       let message = 'Could not submit feedback. Try again.';
       if (axios.isAxiosError(error)) {
         const detail = error.response?.data?.detail;
@@ -708,4 +708,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default BookingsListScreen;
+export default BookingsListScreen;

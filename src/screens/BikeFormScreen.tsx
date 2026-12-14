@@ -1,4 +1,5 @@
 // src/screens/BikeFormScreen.tsx
+import { API_URL } from '../config/api';
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -24,7 +25,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const BIKES_KEY = 'motospot_my_bikes_cache';
-const API_URL = 'https://motospotbackend-production.up.railway.app';
 
 interface Company {
   id: string;
@@ -134,7 +134,7 @@ export default function BikeFormScreen() {
       await AsyncStorage.setItem(BIKES_KEY, JSON.stringify(bikes));
       await queryClient.invalidateQueries({ queryKey: ['myBikes'] });
     } catch (e) {
-      console.log('cache failed', e);
+      if (__DEV__) console.warn('cache failed', e);
     }
   };
 
@@ -340,4 +340,4 @@ const styles = StyleSheet.create({
   ctaText: { color: '#fff', fontSize: 16, fontWeight: '600' },
 
   hint: { marginTop: 12, textAlign: 'center', fontSize: 13, color: '#94a3b8' },
-});
+});

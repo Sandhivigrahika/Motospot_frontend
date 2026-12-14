@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import React, { useEffect, useRef, useState } from 'react';
+import { CommonActions, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,9 +14,9 @@ import * as SplashScreen from 'expo-splash-screen';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { LaunchAnimation } from './src/components/LaunchAnimation';
 import { AuthTransition } from './src/components/AuthTransition';
-
-// Keep the (plain black) native splash up until LaunchAnimation takes over.
-SplashScreen.preventAutoHideAsync().catch(() => {});
+import { initFeedback } from './src/utils/feedback';
+import { LoginPromptProvider } from './src/components/LoginPrompt';
+import { navigationRef } from './src/navigation/navigationRef';
 
 // ── Screen imports ────────────────────────────────────────────────────────────
 import LoginScreen from './src/screens/LoginScreen';
@@ -30,11 +30,11 @@ import BikeFormScreen from './src/screens/BikeFormScreen';
 import AddressFormScreen from './src/screens/AddressFormScreen';
 import EmergencyScreen from './src/screens/EmergencyScreen';
 
-// Log to catch undefined imports immediately
-if (!HomeScreen) console.error('HomeScreen is undefined — check export/path');
-if (!GarageScreen) console.error('GarageScreen is undefined — check export/path');
-if (!BikeFormScreen) console.error('BikeFormScreen is undefined — check export/path');
-if (!AddressFormScreen) console.error('AddressFormScreen is undefined — check export/path');
+// Keep the (plain black) native splash up until LaunchAnimation takes over.
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Preload sounds once so they play without delay
+initFeedback();
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -45,8 +45,12 @@ const queryClient = new QueryClient({
     queries: { 
       staleTime: 1000 * 60 * 5, 
       gcTime: 1000 * 60 * 30, 
-      retry: 0,  // ← Don't retry 401s
-      
+      // Don't retry auth errors; retry other failures (e.g. flaky mobile network) up to twice
+      retry: (failureCount, error: any) => {
+        const status = error?.response?.status;
+        if (status === 401 || status === 403) return false;
+        return failureCount < 2;
+      },
     },
   },
 });
@@ -57,6 +61,7 @@ function TabNavigator() {
 
   return (
     <Tab.Navigator
+      sceneContainerStyle={{ backgroundColor: '#050505' }}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarHideOnKeyboard: true,
@@ -77,9 +82,6 @@ function TabNavigator() {
           height: 58 + bottomInset,
           paddingTop: 6,
           paddingBottom: bottomInset > 0 ? bottomInset : 8,
-        },
-        sceneStyle: {
-          backgroundColor: '#050505',
         },
         tabBarIcon: ({ focused, color, size }) => {
           const icons: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {
@@ -163,15 +165,49 @@ function AppStack() {
           contentStyle: { backgroundColor: '#050505' },
         })}
       />
+
+      {/* Login is now reachable from inside the app instead of being a wall */}
+      <Stack.Screen name="Login" component={LoginScreen} />
+      <Stack.Screen name="OTP" component={OTPScreen} />
     </Stack.Navigator>
   );
 }
 
+// Screens that only make sense while signed out
+const AUTH_SCREENS = ['Login', 'OTP'];
+
 function Navigation() {
-  const { isAuthenticated, loading } = useAuth();
+  const { loading, isAuthenticated } = useAuth();
   const [showLaunch, setShowLaunch] = useState(true);
 
-  console.log('NAV STATE', { isAuthenticated, loading });
+  const wasAuthenticated = useRef(isAuthenticated);
+
+  useEffect(() => {
+    const was = wasAuthenticated.current;
+    wasAuthenticated.current = isAuthenticated;
+    if (!navigationRef.isReady()) return;
+
+    // Signed out (logout, account deletion or expired session): drop the old
+    // user's cached data and send them to Login, with Home underneath for Back.
+    if (was && !isAuthenticated) {
+      queryClient.clear();
+      navigationRef.dispatch(
+        CommonActions.reset({ index: 1, routes: [{ name: 'Tabs' }, { name: 'Login' }] })
+      );
+      return;
+    }
+
+    // Signed in (OTP, Apple, Google or dev login): drop Login/OTP from the stack
+    // so the user lands back where they were — not on the OTP screen. Runs behind
+    // the AuthTransition overlay, so the switch isn't visible.
+    if (!isAuthenticated) return;
+    const state = navigationRef.getRootState();
+    const routes = state.routes.filter((r) => !AUTH_SCREENS.includes(r.name));
+    if (routes.length === state.routes.length || routes.length === 0) return;
+    navigationRef.dispatch(
+      CommonActions.reset({ ...state, routes, index: routes.length - 1 })
+    );
+  }, [isAuthenticated]);
 
   return (
     <>
@@ -179,20 +215,11 @@ function Navigation() {
         // Plain black while the saved session loads — LaunchAnimation covers it
         <View style={{ flex: 1, backgroundColor: '#050505' }} />
       ) : (
-        <NavigationContainer>
-          {isAuthenticated ? (
+        <NavigationContainer ref={navigationRef}>
+          {/* Guests and logged-in users both get the full app */}
+          <LoginPromptProvider>
             <AppStack />
-          ) : (
-            <Stack.Navigator
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: '#050505' },
-              }}
-            >
-              <Stack.Screen name="Login" component={LoginScreen} />
-              <Stack.Screen name="OTP" component={OTPScreen} />
-            </Stack.Navigator>
-          )}
+          </LoginPromptProvider>
         </NavigationContainer>
       )}
 
@@ -217,4 +244,4 @@ export default function App() {
       </QueryClientProvider>
     </SafeAreaProvider>
   );
-}
+}

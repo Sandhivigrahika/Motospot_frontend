@@ -2,7 +2,7 @@
   "expo": {
     "name": "Motospot",
     "slug": "motospot",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -35,7 +35,7 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-     "plugins": [
+    "plugins": [
       "expo-secure-store",
       "expo-web-browser",
       "@react-native-community/datetimepicker",
@@ -59,8 +59,16 @@
         {
           "backgroundColor": "#000000"
         }
-      ]
+      ],
+      [
+      "expo-audio" , {
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+    ]
     ],
+  
+  
     "extra": {
       "eas": {
         "projectId": "f53ede52-5490-45ad-9923-d33e8a9dc310"

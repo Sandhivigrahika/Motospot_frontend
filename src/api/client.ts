@@ -1,8 +1,9 @@
 import axios from 'axios';
+import { API_URL } from '../config/api';
 import * as SecureStore from 'expo-secure-store';
 
 export const api = axios.create({
-    baseURL: 'https://motospotbackend-production.up.railway.app',
+    baseURL: API_URL,
     timeout: 60000,
 });
 

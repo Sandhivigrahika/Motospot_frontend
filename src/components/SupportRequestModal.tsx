@@ -1,3 +1,4 @@
+import { API_URL } from '../config/api';
 import React, { useMemo, useState } from 'react';
 import {
   View,
@@ -19,7 +20,6 @@ import axios from 'axios';
 import { api } from '../api/client';
 import { usePhone } from '../hooks/usePhone';
 
-const API_URL = 'https://motospotbackend-production.up.railway.app';
 
 type SupportRequestModalProps = {
   visible: boolean;
@@ -492,4 +492,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#08110a',
   },
-});
+});

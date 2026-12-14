@@ -1,4 +1,5 @@
 // src/components/AddressBar.tsx
+import { API_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
@@ -6,7 +7,6 @@ import { api } from '../api/client';
 import { useCurrentLocation } from '../hooks/useCurrentLocation';
 import {Ionicons} from '@expo/vector-icons';
 
-const API_URL = 'https://motospotbackend-production.up.railway.app';
 
 type AddressBarProps = {
   onPress?: () => void;
@@ -189,4 +189,4 @@ const styles = StyleSheet.create({
  *
  * Decision: keep it here for MotoSpot. Revisit at first reuse.
  * ─────────────────────────────────────────────────────────────
- */
+ */

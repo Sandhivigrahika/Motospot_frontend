@@ -1,11 +1,11 @@
 //src/hooks/useAddress.ts
+import { API_URL } from '../config/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStorage from 'expo-secure-store';
 import axios from 'axios';
 import { api } from '../api/client';
 
-const API_URL = 'https://motospotbackend-production.up.railway.app';
 export const ADDRESSES_KEY = 'motospot_my_address_cache';
 export const MY_ADDRESS_QUERY_KEY = ['myAddresses']; // Shared query key
 export const SELECTED_ADDRESS_KEY = ['selectedAddressId'];

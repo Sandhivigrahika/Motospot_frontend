@@ -1,3 +1,4 @@
+import { API_URL } from '../config/api';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -15,20 +16,20 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
-const API_URL = 'https://motospotbackend-production.up.railway.app';
 const OTP_LENGTH = 4;
 const RETRY_DELAY = 60;
 
 export default function OTPScreen({ route, navigation }: any) {
-  const { phone } = route.params;
+  const { phone, name } = route.params;
   const { signIn } = useAuth();
 
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(RETRY_DELAY);
   const [errorMessage, setErrorMessage] = useState('');
+  const [resending, setResending] = useState(false);
 
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   
 
   const verifyOTP = async () => {
@@ -101,9 +102,30 @@ export default function OTPScreen({ route, navigation }: any) {
 
 
 
-  const handleRetry = () => {
-    if (secondsLeft > 0) return;
-    navigation.goBack();
+  // Resend the code without leaving the screen. Without a name (older navigation
+  // params) fall back to the old behaviour: go back to Login.
+  const handleRetry = async () => {
+    if (secondsLeft > 0 || resending) return;
+    if (!name) {
+      navigation.goBack();
+      return;
+    }
+
+    setResending(true);
+    setErrorMessage('');
+    try {
+      await api.post(`${API_URL}/auth/send-otp`, { name, phone }, { timeout: 15000 });
+      setOtp('');
+      setSecondsLeft(RETRY_DELAY);
+      inputRef.current?.focus();
+    } catch (error: any) {
+      setErrorMessage(
+        error?.response?.data?.detail ||
+          (error?.response ? 'Could not resend the code. Try again.' : 'No connection. Try again in a moment.')
+      );
+    } finally {
+      setResending(false);
+    }
   };
 
   const renderOtpBoxes = () => {
@@ -128,8 +150,12 @@ export default function OTPScreen({ route, navigation }: any) {
     });
   };
 
-  const isRetryDisabled = secondsLeft > 0;
-  const retryLabel = isRetryDisabled ? `Retry in ${secondsLeft}s` : 'Retry';
+  const isRetryDisabled = secondsLeft > 0 || resending;
+  const retryLabel = resending
+    ? 'Sending...'
+    : secondsLeft > 0
+      ? `Resend code in ${secondsLeft}s`
+      : 'Resend code';
   const canSubmit = otp.length === OTP_LENGTH && !loading;
 
 
@@ -331,4 +357,4 @@ const styles = StyleSheet.create({
   retryButtonTextDisabled: {
     color: '#6b7280',
   },
-});
+});

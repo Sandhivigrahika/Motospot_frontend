@@ -26,16 +26,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const clearJustSignedIn = useCallback(() => setJustSignedIn(false), []);
 
   const signOut = useCallback(async () => {
-    console.log('SIGNOUT START');
     setJustSignedIn(false);
     setIsAuthenticated(false);
-    console.log('SIGNOUT setIsAuthenticated(false);');
 
     try {
       await SecureStore.deleteItemAsync('accessToken');
       await SecureStore.deleteItemAsync('refreshToken');
       await SecureStore.deleteItemAsync('user');
-      console.log('SIGNOUT storage cleared');
     } catch (error) {
       console.error('Error clearing auth tokens:', error);
     }
@@ -61,7 +58,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       { cancelable: false }
     );
 
-    console.log('SESSION EXPIRED HANDLER');
     await signOut();
   }, [signOut]);
 
@@ -143,4 +139,4 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export const useAuth = () => useContext(AuthContext);
+export const useAuth = () => useContext(AuthContext);

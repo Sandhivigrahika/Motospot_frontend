@@ -1,5 +1,6 @@
 //src/hooks/useLocatiionAutofill.ts
 
+import { API_URL } from '../config/api';
 import { useState, useCallback } from 'react';
 import * as SecureStore from 'expo-secure-store';
 
@@ -7,7 +8,6 @@ import { api } from '../api/client';
 import { useCurrentLocation} from './useCurrentLocation'
 
 
-const API_URL = 'https://motospotbackend-production.up.railway.app';
 
 
 export interface GeocodeResult {

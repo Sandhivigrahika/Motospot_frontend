@@ -1,3 +1,4 @@
+import { API_URL } from '../config/api';
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -19,7 +20,6 @@ import { useAuth } from '../context/AuthContext';
 import { useGoogleSignIn } from '../hooks/useGoogleSignIn';
 import { AppleSignInButton } from '../components/AppleSignInButton';
 
-const API_URL = 'https://motospotbackend-production.up.railway.app';
 
 /* ---------------- Toast ---------------- */
 
@@ -100,11 +100,22 @@ export default function LoginScreen({ navigation }: any) {
   // transient toast (network / server / google / apple errors)
   const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
 
-  const { devSignIn } = useAuth();
+  const { devSignIn, isAuthenticated } = useAuth();
   const { googleLogin, googleLoading } = useGoogleSignIn();
 
   // ComponentRef matches the newer React Native TextInput types (fixes the .focus() / ref TS errors)
   const phoneInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  // Leave the login flow (Login + OTP) and return to where the user was
+  const leaveLogin = useCallback(() => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.navigate('Tabs');
+  }, [navigation]);
+
+  // Any successful sign-in (OTP, Google, Apple, dev) flips isAuthenticated → close login
+  useEffect(() => {
+    if (isAuthenticated) leaveLogin();
+  }, [isAuthenticated, leaveLogin]);
 
   const showToast = useCallback((message: string, type: ToastType = 'error') => {
     // replace any existing toast
@@ -137,7 +148,7 @@ export default function LoginScreen({ navigation }: any) {
     setLoading(true);
 
     try {
-      const res = await api.post(
+      await api.post(
         `${API_URL}/auth/send-otp`,
         {
           name: name.trim(),
@@ -149,10 +160,9 @@ export default function LoginScreen({ navigation }: any) {
         }
       );
 
-      console.log('SEND OTP SUCCESS:', res.data);
-      navigation.navigate('OTP', { phone });
+      navigation.navigate('OTP', { phone, name: name.trim() });
     } catch (error: any) {
-      console.log('SEND OTP ERROR:', {
+      if (__DEV__) console.warn('SEND OTP ERROR:', {
         status: error.response?.status,
         data: error.response?.data,
         message: error.message,
@@ -314,6 +324,17 @@ export default function LoginScreen({ navigation }: any) {
                 />
               </View>
 
+              <TouchableOpacity
+                style={styles.skipButton}
+                onPress={leaveLogin}
+                disabled={loading || googleLoading}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Skip login and browse"
+              >
+                <Text style={styles.skipText}>Skip for now</Text>
+              </TouchableOpacity>
+
               {__DEV__ && (
                 <TouchableOpacity
                   style={styles.devLoginButton}
@@ -447,6 +468,17 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
   },
+  skipButton: {
+    alignSelf: 'center',
+    marginTop: 18,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  skipText: {
+    color: '#8b8b8b',
+    fontSize: 15,
+    fontWeight: '600',
+  },
   devLoginButton: {
     marginTop: 16,
     borderWidth: 1,
@@ -494,4 +526,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: 20,
   },
-});
+});

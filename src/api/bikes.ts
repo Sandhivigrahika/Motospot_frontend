@@ -1,12 +1,6 @@
 // src/api/bikes.ts
-import * as SecureStore from 'expo-secure-store';
-
-const BASE = 'https://motospotbackend-production.up.railway.app';
-
-const getHeaders = async () => {
-  const token = await SecureStore.getItemAsync('accessToken');
-  return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-};
+// Uses the shared api client, so the auth token and session-expiry handling apply.
+import { api } from './client';
 
 export interface Bike {
   id: string;
@@ -26,19 +20,11 @@ export interface BikeUpdatePayload {
 }
 
 export const fetchMyBikes = async (): Promise<Bike[]> => {
-  const headers = await getHeaders();
-  const res = await fetch(`${BASE}/user/my-bikes`, { headers });
-  if (!res.ok) throw new Error('Failed to fetch bikes');
-  return res.json();
+  const res = await api.get<Bike[]>('/user/my-bikes');
+  return res.data;
 };
 
 export const updateBike = async (bike_id: string, payload: BikeUpdatePayload): Promise<string> => {
-  const headers = await getHeaders();
-  const res = await fetch(`${BASE}/bikes/${bike_id}`, {
-    method: 'PUT',
-    headers,
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) throw new Error('Failed to update bike');
-  return res.json();
+  const res = await api.put<string>(`/bikes/${bike_id}`, payload);
+  return res.data;
 };

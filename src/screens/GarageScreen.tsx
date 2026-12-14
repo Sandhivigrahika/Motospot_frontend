@@ -1,3 +1,4 @@
+import { API_URL } from '../config/api';
 import React from 'react';
 import {
   View,
@@ -13,8 +14,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMyBikes, MY_BIKES_QUERY_KEY, Bike } from '../hooks/useMyBikes';
+import { useAuth } from '../context/AuthContext';
+import { useRequireLogin } from '../components/LoginPrompt';
 
-const API_URL = 'https://motospotbackend-production.up.railway.app';
 
 const COLORS = {
   bg: '#050505',
@@ -39,6 +41,17 @@ const COLORS = {
 export default function GarageScreen({ navigation }: any) {
   const queryClient = useQueryClient();
   const { bikes, isLoading, isFetching, refetch } = useMyBikes();
+  const { isAuthenticated } = useAuth();
+  const requireLogin = useRequireLogin();
+
+  // Never show cached bikes to a guest (e.g. right after logout)
+  const visibleBikes = isAuthenticated ? bikes : [];
+
+  const openBikeForm = (params?: object) =>
+    requireLogin(
+      () => navigation.navigate('BikeForm', params),
+      'Log in to add your bike to your garage.'
+    );
 
   const renderBikeItem = ({ item }: { item: Bike }) => (
     <View style={styles.bikeCard}>
@@ -66,7 +79,7 @@ export default function GarageScreen({ navigation }: any) {
 
       <TouchableOpacity
         style={styles.editIconBtn}
-        onPress={() => navigation.navigate('BikeForm', { bike: item })}
+        onPress={() => openBikeForm({ bike: item })}
         activeOpacity={0.7}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         accessibilityRole="button"
@@ -85,13 +98,15 @@ export default function GarageScreen({ navigation }: any) {
 
       <Text style={styles.emptyTitle}>No bikes in your garage</Text>
       <Text style={styles.emptyText}>
-        Add your first bike to manage it here and use it during booking.
+        {isAuthenticated
+          ? 'Add your first bike to manage it here and use it during booking.'
+          : 'Log in to add your bikes and use them during booking.'}
       </Text>
 
       <TouchableOpacity
         activeOpacity={0.9}
         style={styles.primaryButton}
-        onPress={() => navigation.navigate('BikeForm')}
+        onPress={() => openBikeForm()}
       >
         <Ionicons name="add" size={18} color="#050505" />
         <Text style={styles.primaryButtonText}>Add bike</Text>
@@ -99,10 +114,10 @@ export default function GarageScreen({ navigation }: any) {
     </View>
   );
 
-  if (isLoading) {
+  if (isAuthenticated && isLoading) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.bg} />
+        <StatusBar barStyle="light-content" />
         <View style={styles.center}>
           <ActivityIndicator size="large" color={COLORS.primary} />
           <Text style={styles.loadingText}>Loading your garage...</Text>
@@ -113,7 +128,7 @@ export default function GarageScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.bg} />
+      <StatusBar barStyle="light-content" />
 
       <View style={styles.wrapper}>
         <View style={styles.header}>
@@ -124,12 +139,12 @@ export default function GarageScreen({ navigation }: any) {
           </View>
 
           <View style={styles.countBadge}>
-            <Text style={styles.countBadgeText}>{bikes.length}</Text>
+            <Text style={styles.countBadgeText}>{visibleBikes.length}</Text>
           </View>
         </View>
 
         <FlatList
-          data={bikes}
+          data={visibleBikes}
           keyExtractor={(item, index) => String(item.id ?? index)}
           renderItem={renderBikeItem}
           contentContainerStyle={styles.listContent}
@@ -137,20 +152,22 @@ export default function GarageScreen({ navigation }: any) {
           ListEmptyComponent={emptyState}
           refreshControl={
             <RefreshControl
-              refreshing={isFetching}
-              onRefresh={refetch}
+              refreshing={isAuthenticated && isFetching}
+              onRefresh={() => {
+                if (isAuthenticated) refetch();
+              }}
               colors={[COLORS.primary]}
               tintColor={COLORS.primary}
             />
           }
         />
 
-        {bikes.length > 0 && (
+        {visibleBikes.length > 0 && (
           <View style={styles.footer}>
             <TouchableOpacity
               activeOpacity={0.9}
               style={styles.primaryButton}
-              onPress={() => navigation.navigate('BikeForm')}
+              onPress={() => openBikeForm()}
             >
               <Ionicons name="add" size={18} color="#050505" />
               <Text style={styles.primaryButtonText}>Add another bike</Text>
@@ -298,4 +315,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   primaryButtonText: { color: '#050505', fontSize: 16, fontWeight: '700' },
-});
+});

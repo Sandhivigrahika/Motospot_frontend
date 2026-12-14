@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
+import { playLaunchRev } from '../utils/feedback';
 
 const BG = '#000000'; // must match the native splash backgroundColor in app.json
 
@@ -49,6 +50,10 @@ export function LaunchAnimation({ ready, onFinish }: Props) {
   const overlayScale = useRef(new Animated.Value(1)).current;
 
   const [introDone, setIntroDone] = useState(false);
+  const started = useRef(false);
+  const cancelRev = useRef<() => void>(() => {});
+
+  useEffect(() => () => cancelRev.current(), []);
 
   const startIntro = () => {
     const slideIn = (value: Animated.Value) =>
@@ -129,7 +134,11 @@ export function LaunchAnimation({ ready, onFinish }: Props) {
       style={[styles.overlay, { opacity: overlayO }]}
       pointerEvents="auto"
       onLayout={() => {
+        // onLayout can fire again (e.g. rotation) — only start the intro once
+        if (started.current) return;
+        started.current = true;
         SplashScreen.hideAsync().catch(() => {});
+        cancelRev.current = playLaunchRev();
         startIntro();
       }}
     >

@@ -1,9 +1,10 @@
+import { api } from '../api/client';
+import { describeApiError } from '../api/errors';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as SecureStore from 'expo-secure-store';
 
-const BASE = 'https://motospotbackend-production.up.railway.app';
 
 /**
  * Phone number for the logged-in user.
@@ -54,36 +55,14 @@ export function usePhone() {
 
     setPhoneLoading(true);
 
-    let res: Response;
     try {
-      const token = await SecureStore.getItemAsync('accessToken');
-      res = await fetch(`${BASE}/user/phone`, {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ number }),
-      });
-    } catch {
+      await api.put('/user/phone', { number });
+    } catch (error) {
       setPhoneLoading(false);
-      Alert.alert(
-        'Connection problem',
-        'Could not reach the server. It may be waking up — try again in a moment.'
-      );
-      return;
-    }
-
-    if (!res.ok) {
-      let message = `Something went wrong (status ${res.status})`;
-      try {
-        const data = await res.json();
-        if (typeof data?.detail === 'string') message = data.detail;
-      } catch {
-        // not JSON — keep fallback
-      }
-      setPhoneLoading(false);
-      Alert.alert('Could not save phone number', message);
+      const err = describeApiError(error);
+      if (err.kind === 'network') Alert.alert('Connection problem', err.message);
+      else if (err.kind === 'server') Alert.alert('Could not save phone number', err.message);
+      // 'unauthorized' → the session-expired prompt is already showing
       return;
     }
 
@@ -112,4 +91,4 @@ export function usePhone() {
     closePhoneModal,
     savePhone,
   };
-}
+}

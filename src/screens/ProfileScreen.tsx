@@ -1,4 +1,9 @@
 // src/screens/ProfileScreen.tsx
+import { API_URL } from '../config/api';
+import { api } from '../api/client';
+import { describeApiError } from '../api/errors';
+import { fetchMyBikes } from '../api/bikes';
+import { fetchMyAddresses } from '../api/addresses';
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -25,7 +30,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 
-const BASE = 'https://motospotbackend-production.up.railway.app';
 
 // Web resource required by Google Play's account deletion policy.
 const DELETION_WEB_URL = 'https://motospot.in/delete-account';
@@ -71,24 +75,7 @@ const COLORS = {
 };
 
 // ── API Helpers ──────────────────────────────────────────────────────────────
-const getHeaders = async () => {
-  const token = await SecureStore.getItemAsync('accessToken');
-  return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-};
-
-const fetchMyBikes = async () => {
-  const h = await getHeaders();
-  const res = await fetch(`${BASE}/user/my-bikes`, { headers: h });
-  if (!res.ok) throw new Error('Failed');
-  return res.json();
-};
-
-const fetchMyAddresses = async () => {
-  const h = await getHeaders();
-  const res = await fetch(`${BASE}/address/my-addresses`, { headers: h });
-  if (!res.ok) throw new Error('Failed');
-  return res.json();
-};
+// Bikes and addresses come from the shared api modules (same query keys as Garage/Booking).
 
 const clearLocalSession = async () => {
   await SecureStore.deleteItemAsync('accessToken').catch(() => {});
@@ -148,10 +135,15 @@ export default function ProfileScreen() {
         onPress: async () => {
           setLogoutLoading(true);
           try {
-            const headers = await getHeaders();
-            await fetch(`${BASE}/auth/logout`, { method: 'POST', headers });
-          } catch (e) {
-            console.log('Logout backend error:', e);
+            // Direct request on purpose: if the token has already expired, the shared
+            // client would show the session-expired prompt in the middle of logging out.
+            const token = await SecureStore.getItemAsync('accessToken');
+            await fetch(`${API_URL}/auth/logout`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${token}` },
+            });
+          } catch {
+            // Best effort — the local session is cleared either way
           } finally {
             await clearLocalSession();
             queryClient.clear();
@@ -181,35 +173,13 @@ export default function ProfileScreen() {
 
     setPhoneLoading(true);
 
-    let res: Response;
     try {
-      const headers = await getHeaders();
-      res = await fetch(`${BASE}/user/phone`, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify({ number }),
-      });
-    } catch (e: any) {
-      // Only a genuine network failure lands here
+      await api.put('/user/phone', { number });
+    } catch (error) {
       setPhoneLoading(false);
-      Alert.alert(
-        'Connection problem',
-        'Could not reach the server. It may be waking up — try again in a moment.'
-      );
-      return;
-    }
-
-    // We got a response — handle success vs error explicitly
-    if (!res.ok) {
-      let message = `Something went wrong (status ${res.status})`;
-      try {
-        const data = await res.json();
-        if (data?.detail) message = data.detail;
-      } catch {
-        // not JSON — keep fallback
-      }
-      setPhoneLoading(false);
-      Alert.alert('Could not save phone number', message);
+      const err = describeApiError(error);
+      if (err.kind === 'network') Alert.alert('Connection problem', err.message);
+      else if (err.kind === 'server') Alert.alert('Could not save phone number', err.message);
       return;
     }
 
@@ -237,33 +207,13 @@ export default function ProfileScreen() {
     if (!email) return;
     setEmailLoading(true);
 
-    let res: Response;
     try {
-      const headers = await getHeaders();
-      res = await fetch(`${BASE}/user/email`, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify({ email }),
-      });
-    } catch (e: any) {
+      await api.put('/user/email', { email });
+    } catch (error) {
       setEmailLoading(false);
-      Alert.alert(
-        'Connection problem',
-        'Could not reach the server. It may be waking up — try again in a moment.'
-      );
-      return;
-    }
-
-    if (!res.ok) {
-      let message = `Something went wrong (status ${res.status})`;
-      try {
-        const data = await res.json();
-        if (data?.detail) message = data.detail;
-      } catch {
-        // response wasn't JSON — keep the fallback message
-      }
-      setEmailLoading(false);
-      Alert.alert('Could not save email', message);
+      const err = describeApiError(error);
+      if (err.kind === 'network') Alert.alert('Connection problem', err.message);
+      else if (err.kind === 'server') Alert.alert('Could not save email', err.message);
       return;
     }
 
@@ -293,33 +243,19 @@ export default function ProfileScreen() {
 
     setDeleteLoading(true);
 
-    let res: Response;
     try {
-      const headers = await getHeaders();
-      res = await fetch(`${BASE}/account/delete`, {
-        method: 'DELETE',
-        headers,
-        body: JSON.stringify({ confirmation: 'DELETE' }),
-      });
-    } catch {
+      await api.delete('/account/delete', { data: { confirmation: 'DELETE' } });
+    } catch (error) {
       setDeleteLoading(false);
-      Alert.alert(
-        'Connection problem',
-        'Could not reach the server. Your account has not been deleted. Try again in a moment.'
-      );
-      return;
-    }
-
-    if (!res.ok) {
-      let message = `Something went wrong (status ${res.status})`;
-      try {
-        const data = await res.json();
-        if (data?.detail) message = data.detail;
-      } catch {
-        // not JSON — keep fallback
+      const err = describeApiError(error);
+      if (err.kind === 'network') {
+        Alert.alert(
+          'Connection problem',
+          'Could not reach the server. Your account has not been deleted. Try again in a moment.'
+        );
+      } else if (err.kind === 'server') {
+        Alert.alert('Could not delete account', err.message);
       }
-      setDeleteLoading(false);
-      Alert.alert('Could not delete account', message);
       return;
     }
 
@@ -1269,4 +1205,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontSize: 15,
   },
-});
+});

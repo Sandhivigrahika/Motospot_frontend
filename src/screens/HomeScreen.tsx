@@ -1,3 +1,4 @@
+import { API_URL } from '../config/api';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -24,7 +25,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import SupportRequestModal from '../components/SupportRequestModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CascadeIn } from '../components/CascadeIn';
-const API_URL = 'https://motospotbackend-production.up.railway.app';
+import { useRequireLogin } from '../components/LoginPrompt';
 const SHOW_EMERGENCY = false; // set true to bring the Emergency card back
 
 const { width } = Dimensions.get('window');
@@ -150,7 +151,6 @@ export default function HomeScreen({ navigation }: any) {
 
       const storedUser = await SecureStore.getItemAsync('user');
 
-      console.log('New user Loaded!');
 
       if (storedUser) {
         setUser(JSON.parse(storedUser));
@@ -203,8 +203,16 @@ export default function HomeScreen({ navigation }: any) {
   useEffect(() => {
     if (isAuthenticated) {
       loadUserAndBikes();
+    } else {
+      // Guest (or just logged out): clear personal data and stop the loader
+      setUser(null);
+      setMyBikes([]);
+      setLoading(false);
     }
   }, [isAuthenticated]);
+
+  // Guests get the login prompt; logged-in users go straight through
+  const requireLogin = useRequireLogin();
 
   useEffect(() => {
     const unsubscribe = navigation.addListener('focus', async () => {
@@ -270,7 +278,7 @@ export default function HomeScreen({ navigation }: any) {
     </TouchableOpacity>
   );
 
-  if (loading && !user) {
+  if (isAuthenticated && loading && !user) {
     return (
       <SafeAreaView style={styles.safeArea}>
         <StatusBar barStyle="light-content" />
@@ -285,7 +293,7 @@ export default function HomeScreen({ navigation }: any) {
     );
   }
 
-  if (!user) {
+  if (isAuthenticated && !user) {
     return (
       <SafeAreaView style={styles.safeArea}>
         <StatusBar barStyle="light-content" />
@@ -307,12 +315,17 @@ export default function HomeScreen({ navigation }: any) {
           <View style={styles.headerRow}>
             <View style={styles.addressContainer}>
               <AddressBar
-                onPress={() => navigation.navigate('AddressForm')}
+                onPress={() =>
+                  requireLogin(
+                    () => navigation.navigate('AddressForm'),
+                    'Log in to add your address for doorstep service.'
+                  )
+                }
               />
             </View>
 
             <TouchableOpacity activeOpacity={0.85} style={styles.profileButton}
-              onPress={() => navigation.navigate('Profile')}>
+              onPress={() => (isAuthenticated ? navigation.navigate('Profile') : navigation.navigate('Login'))}>
               <Ionicons name="person" size={22} color={COLORS.primary} />
             </TouchableOpacity>
           </View>
@@ -324,7 +337,7 @@ export default function HomeScreen({ navigation }: any) {
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
-              refreshing={loading}
+              refreshing={isAuthenticated && loading}
               onRefresh={loadUserAndBikes}
               colors={[COLORS.primary]}
               tintColor={COLORS.primary}
@@ -401,8 +414,25 @@ export default function HomeScreen({ navigation }: any) {
           </CascadeIn>
 
           <CascadeIn index={2} style={styles.welcomeBlock}>
-            <Text style={styles.welcomeTitle}>Welcome, {user.name}!</Text>
+            <Text style={styles.welcomeTitle}>
+              {user?.name ? `Welcome, ${user.name}!` : 'Welcome!'}
+            </Text>
             <Text style={styles.welcomeSubtitle}>Select a service to continue....</Text>
+
+            {!isAuthenticated && (
+              <TouchableOpacity
+                style={styles.guestLoginRow}
+                onPress={() => navigation.navigate('Login')}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Log in"
+              >
+                <Text style={styles.guestLoginText}>
+                  Have an account? <Text style={styles.guestLoginLink}>Log in</Text>
+                </Text>
+                <Ionicons name="chevron-forward" size={14} color={COLORS.primary} />
+              </TouchableOpacity>
+            )}
           </CascadeIn>
 
           <View style={styles.servicesGrid}>
@@ -423,7 +453,12 @@ export default function HomeScreen({ navigation }: any) {
               <TouchableOpacity
                 activeOpacity={0.88}
                 style={styles.secondaryButton}
-                onPress={() => navigation.navigate('BikeForm')}
+                onPress={() =>
+                  requireLogin(
+                    () => navigation.navigate('BikeForm'),
+                    'Log in to add your bike to your garage.'
+                  )
+                }
               >
                 <Text style={styles.secondaryButtonText}>Add Bike</Text>
               </TouchableOpacity>
@@ -622,6 +657,21 @@ const styles = StyleSheet.create({
   welcomeSubtitle: {
     fontSize: 15,
     color: COLORS.textSecondary,
+  },
+  guestLoginRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    paddingVertical: 4,
+  },
+  guestLoginText: {
+    fontSize: 14,
+    color: COLORS.textMuted,
+  },
+  guestLoginLink: {
+    color: COLORS.primary,
+    fontWeight: '700',
   },
   servicesGrid: {
     flexDirection: 'row',
@@ -851,4 +901,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+});

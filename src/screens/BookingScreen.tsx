@@ -1,3 +1,4 @@
+import { API_URL } from '../config/api';
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
@@ -22,10 +23,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { PhoneCard } from '../components/PhoneCard';
 import { useMyBikes } from '../hooks/useMyBikes';
 import { useAddress } from '../hooks/useAddress';
+import { useAuth } from '../context/AuthContext';
+import { useRequireLogin } from '../components/LoginPrompt';
 
 import { useCurrentLocation } from '../hooks/useCurrentLocation';
+import { playBookingSuccess } from '../utils/feedback';
 
-const API_URL = 'https://motospotbackend-production.up.railway.app';
 
 type ServiceItem = {
   name: string;
@@ -42,6 +45,9 @@ const BookingScreen = () => {
 
   const preselectedService =
     route?.params?.serviceType || route?.params?.serviceRequested || '';
+
+  const { isAuthenticated } = useAuth();
+  const requireLogin = useRequireLogin();
 
   const { bikes, isLoading: bikesLoading, refetch: refetchBikes } = useMyBikes();
   const { addresses, isLoading: addressesLoading, refetch: refetchAddresses } = useAddress();
@@ -101,10 +107,13 @@ const BookingScreen = () => {
 
   useFocusEffect(
     useCallback(() => {
-      refetchBikes();
-      refetchAddresses();
+      // refetch() ignores `enabled`, so only call the protected ones when logged in
+      if (isAuthenticated) {
+        refetchBikes();
+        refetchAddresses();
+      }
       fetchServices();
-    }, [refetchBikes, refetchAddresses])
+    }, [isAuthenticated, refetchBikes, refetchAddresses])
   );
 
   const formatDate = (date: Date) => {
@@ -269,6 +278,7 @@ const BookingScreen = () => {
 
 
       if (response.status === 201 || response.status === 200) {
+        playBookingSuccess();
         Alert.alert('Success', 'Booking Created');
         navigation.navigate('Bookings');
       } else {
@@ -301,7 +311,8 @@ const BookingScreen = () => {
       );
 
       if (created) {
-        //It actuall went through
+        //It actually went through
+        playBookingSuccess();
         Alert.alert('Success', 'Booking created successfully!');
         navigation.navigate('Bookings');
       } else {
@@ -326,7 +337,13 @@ const BookingScreen = () => {
 
   return (
     <SafeAreaView style={styles.safe} edges={['left', 'right']}>
-      <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={{ paddingBottom: 40 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
 
         {/* ── DARK HEADER (hero) ── */}
         <SafeAreaView edges={['top']} style={styles.header}>
@@ -356,7 +373,9 @@ const BookingScreen = () => {
             </View>
             <TouchableOpacity
               style={styles.locatePill}
-              onPress={handleFetchPincode}
+              onPress={() =>
+                requireLogin(handleFetchPincode, 'Log in to fill your pincode from your location.')
+              }
               activeOpacity={0.85}
               disabled={locating || pincodeLoading}
             >
@@ -406,7 +425,11 @@ const BookingScreen = () => {
 
           <TouchableOpacity
             style={styles.row}
-            onPress={() => { if (!isRedirecting) setShowBikeModal(true); }}
+            onPress={() =>
+              requireLogin(() => {
+                if (!isRedirecting) setShowBikeModal(true);
+              }, 'Log in to choose your bike.')
+            }
             activeOpacity={0.7}
           >
             <View style={styles.rowLeft}>
@@ -473,7 +496,9 @@ const BookingScreen = () => {
             <>
               <TouchableOpacity
                 style={[styles.locatePill, { alignSelf: 'flex-start', marginTop: 10 }]}
-                onPress={handleFetchManualAddress}
+                onPress={() =>
+                  requireLogin(handleFetchManualAddress, 'Log in to fill your address from your location.')
+                }
                 activeOpacity={0.85}
                 disabled={locating || geocoding}
               >
@@ -503,7 +528,11 @@ const BookingScreen = () => {
           ) : (
             <TouchableOpacity
               style={styles.row}
-              onPress={() => { if (!isRedirecting) setShowAddressModal(true); }}
+              onPress={() =>
+                requireLogin(() => {
+                  if (!isRedirecting) setShowAddressModal(true);
+                }, 'Log in to choose a saved address.')
+              }
               activeOpacity={0.7}
             >
               <View style={styles.rowLeft}>
@@ -556,7 +585,12 @@ const BookingScreen = () => {
           <Text style={styles.groupLabel}>Contact number</Text>
           <PhoneCard />
 
-          <TouchableOpacity style={styles.cta} onPress={handleBook} disabled={loading} activeOpacity={0.9}>
+          <TouchableOpacity
+            style={styles.cta}
+            onPress={() => requireLogin(handleBook, 'Log in to confirm your booking.')}
+            disabled={loading}
+            activeOpacity={0.9}
+          >
             {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Confirm booking</Text>}
           </TouchableOpacity>
         </View>
@@ -767,4 +801,4 @@ const styles = StyleSheet.create({
   infoModalCloseText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 });
 
-export default BookingScreen;
+export default BookingScreen;

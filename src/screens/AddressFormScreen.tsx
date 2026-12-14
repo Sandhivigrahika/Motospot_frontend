@@ -1,4 +1,5 @@
 // src/screens/AddressFormScreen.tsx
+import { API_URL } from '../config/api';
 import React, { useState, useRef, useCallback } from 'react';
 import {
   View,
@@ -24,7 +25,6 @@ import { useAddress, MY_ADDRESS_QUERY_KEY } from '../hooks/useAddress';
 import { Ionicons } from '@expo/vector-icons';
 
 const ADDRESS_KEY = 'motospot_my_addresses_cache';
-const API_URL = 'https://motospotbackend-production.up.railway.app';
 const LABELS = ['Home', 'Work', 'Other'];
 
 type FormState = {
@@ -60,7 +60,7 @@ export default function AddressFormScreen() {
   const [geocoding, setGeocoding] = useState(false);
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
 
-  const inputRefs = useRef<Partial<Record<TextFieldKey, TextInput | null>>>({});
+  const inputRefs = useRef<Partial<Record<TextFieldKey, React.ComponentRef<typeof TextInput> | null>>>({});
 
   const [form, setForm] = useState<FormState>({
     label: existingAddress?.label ?? 'Home',
@@ -169,7 +169,7 @@ export default function AddressFormScreen() {
 
         await AsyncStorage.setItem(ADDRESS_KEY, JSON.stringify(addresses));
       } catch (e) {
-        console.log('Address cache update failed:', e);
+        if (__DEV__) console.warn('Address cache update failed:', e);
       }
 
       await queryClient.invalidateQueries({ queryKey: ['myAddresses'] });
@@ -337,4 +337,4 @@ const styles = StyleSheet.create({
     paddingVertical: 8, paddingHorizontal: 10, marginTop: 8,
   },
   coordText: { fontSize: 12, color: '#94a3b8', marginTop: 8, marginLeft: 2 },
-});
+});

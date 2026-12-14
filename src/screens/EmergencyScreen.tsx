@@ -150,7 +150,7 @@ export default function EmergencyScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.bg} />
+      <StatusBar barStyle="light-content" />
 
       {/* Header with back button (pinned) */}
       <View style={styles.headerBar}>
