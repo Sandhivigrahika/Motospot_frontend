@@ -1,5 +1,6 @@
 // src/screens/ProfileScreen.tsx
 import { API_URL } from '../config/api';
+import { PRIVACY_POLICY_URL } from '../config/links';
 import { api } from '../api/client';
 import { describeApiError } from '../api/errors';
 import { fetchMyBikes } from '../api/bikes';
@@ -35,7 +36,6 @@ import { useAuth } from '../context/AuthContext';
 const DELETION_WEB_URL = 'https://motospot.in/delete-account';
 
 // Privacy policy — must be reachable inside the app (App Store guideline 5.1.1(i)).
-const PRIVACY_POLICY_URL = 'https://motospot.in/privacy_policy/';
 
 const COLORS = {
   bg: '#050505',

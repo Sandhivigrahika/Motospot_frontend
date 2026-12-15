@@ -22,7 +22,8 @@ import * as SecureStore from 'expo-secure-store';
 import axios from 'axios';
 import { api } from '../api/client';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useAuth } from '../context/AuthContext';
 
 
 interface Booking {
@@ -103,6 +104,8 @@ const formatDateTime = (dateStr: string, timeStr: string): string => {
 };
 
 const BookingsListScreen = () => {
+  const { isAuthenticated } = useAuth();
+  const navigation = useNavigation<any>();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -118,6 +121,11 @@ const BookingsListScreen = () => {
     if (isRefresh) setRefreshing(true);
     try {
       const token = await SecureStore.getItemAsync('accessToken');
+      // Guests have no bookings — don't call the API (a 401 would look like an expired session)
+      if (!token) {
+        setBookings([]);
+        return;
+      }
 
       const response = await api.get('/bookings/me?status=active', {
         headers: { Authorization: `Bearer ${token}` },
@@ -151,7 +159,7 @@ const BookingsListScreen = () => {
   useFocusEffect(
     useCallback(() => {
       loadBookings();
-    }, [])
+    }, [isAuthenticated])
   );
 
   const handleCancel = async (bookingId: string) => {
@@ -309,7 +317,27 @@ const BookingsListScreen = () => {
     );
   };
 
-  const renderEmptyState = () => (
+  const renderEmptyState = () =>
+    !isAuthenticated ? (
+      <View style={styles.emptyState}>
+        <View style={styles.emptyIconWrap}>
+          <Text style={styles.emptyIcon}>🏍️</Text>
+        </View>
+        <Text style={styles.emptyTitle}>Track your bookings</Text>
+        <Text style={styles.emptySubtitle}>
+          Log in to see the live status of your service bookings
+        </Text>
+        <TouchableOpacity
+          style={styles.guestLoginButton}
+          onPress={() => navigation.navigate('Login')}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="Log in to see your bookings"
+        >
+          <Text style={styles.guestLoginText}>Log in</Text>
+        </TouchableOpacity>
+      </View>
+    ) : (
     <View style={styles.emptyState}>
       <View style={styles.emptyIconWrap}>
         <Text style={styles.emptyIcon}>🏍️</Text>
@@ -319,7 +347,7 @@ const BookingsListScreen = () => {
         Your active service bookings will appear here
       </Text>
     </View>
-  );
+    );
 
   const renderStars = () => {
     const stars = [1, 2, 3, 4, 5];
@@ -525,6 +553,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.textSecondary,
     textAlign: 'center',
+  },
+  guestLoginButton: {
+    marginTop: 20,
+    backgroundColor: COLORS.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+    borderRadius: 12,
+  },
+  guestLoginText: {
+    color: '#050505',
+    fontSize: 15,
+    fontWeight: '700',
   },
   bookingCard: {
     backgroundColor: COLORS.surface,

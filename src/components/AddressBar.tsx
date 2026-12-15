@@ -1,4 +1,6 @@
 // src/components/AddressBar.tsx
+import * as Location from 'expo-location';
+import { useAuth } from '../context/AuthContext';
 import { API_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
@@ -24,12 +26,27 @@ const COLORS = {
 export default function AddressBar({ onPress }: AddressBarProps) {
   const { getLocation } = useCurrentLocation();
   const [location, setLocation] = useState<string | null>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
+  const { isAuthenticated } = useAuth();
+  const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable' | 'idle'>('loading');
 
   useEffect(() => {
     let cancelled = false;
 
     const detect = async () => {
+      // Don't prompt for location on app open. Only auto-detect for logged-in users who
+      // have already allowed it; otherwise the permission is asked when they tap a
+      // "use my location" button while booking or adding an address.
+      if (!isAuthenticated) {
+        setStatus('idle');
+        return;
+      }
+      const { status: permission } = await Location.getForegroundPermissionsAsync();
+      if (cancelled) return;
+      if (permission !== 'granted') {
+        setStatus('idle');
+        return;
+      }
+
       const coords = await getLocation();
       if (cancelled) return;
 
@@ -63,11 +80,13 @@ export default function AddressBar({ onPress }: AddressBarProps) {
     return () => {
       cancelled = true;
     };
-  }, [getLocation]);
+  }, [getLocation, isAuthenticated]);
 
   const title =
     status === 'loading'
       ? 'Fetching location…'
+      : status === 'idle'
+      ? 'Set your location'
       : status === 'unavailable'
       ? 'Location unavailable'
       : location;
@@ -75,7 +94,7 @@ export default function AddressBar({ onPress }: AddressBarProps) {
   const subtitle =
     status === 'loading'
       ? 'Please wait'
-      : status === 'unavailable'
+      : status === 'unavailable' || status === 'idle'
       ? 'Tap to add your address'
       : 'Tap to add an address';
 

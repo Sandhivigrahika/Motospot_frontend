@@ -36,7 +36,12 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-web-browser",
       "@react-native-community/datetimepicker",
       "expo-font",
@@ -49,7 +54,12 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Motospot uses your location to attach an accurate pickup point to your bookings."
+          "locationWhenInUsePermission": "Motospot uses your location to attach an accurate pickup point to your bookings.",
+          "locationAlwaysAndWhenInUsePermission": "Motospot uses your location to attach an accurate pickup point to your bookings.",
+          "locationAlwaysPermission": "Motospot uses your location to attach an accurate pickup point to your bookings.",
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "locationFullAccuracyPermission": false
         }
       ],
       "expo-build-properties",
@@ -61,14 +71,15 @@
         }
       ],
       [
-      "expo-audio" , {
+        "expo-audio",
+        {
           "enableBackgroundPlayback": false,
-          "enableBackgroundRecording": false
+          "enableBackgroundRecording": false,
+          "microphonePermission": false
         }
-    ]
+      ],
+      "expo-asset"
     ],
-  
-  
     "extra": {
       "eas": {
         "projectId": "f53ede52-5490-45ad-9923-d33e8a9dc310"

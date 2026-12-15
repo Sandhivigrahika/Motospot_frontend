@@ -1,4 +1,6 @@
 import { API_URL } from '../config/api';
+import { PRIVACY_POLICY_URL } from '../config/links';
+import * as WebBrowser from 'expo-web-browser';
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -335,6 +337,17 @@ export default function LoginScreen({ navigation }: any) {
                 <Text style={styles.skipText}>Skip for now</Text>
               </TouchableOpacity>
 
+              <Text style={styles.legalText}>
+                By continuing, you agree to our{' '}
+                <Text
+                  style={styles.legalLink}
+                  onPress={() => WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL).catch(() => {})}
+                  accessibilityRole="link"
+                >
+                  Privacy Policy
+                </Text>
+              </Text>
+
               {__DEV__ && (
                 <TouchableOpacity
                   style={styles.devLoginButton}
@@ -477,6 +490,16 @@ const styles = StyleSheet.create({
   skipText: {
     color: '#8b8b8b',
     fontSize: 15,
+    fontWeight: '600',
+  },
+  legalText: {
+    marginTop: 12,
+    color: '#8b8b8b',
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  legalLink: {
+    color: '#A6F400',
     fontWeight: '600',
   },
   devLoginButton: {

@@ -41,6 +41,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const handleSessionExpired = useCallback(async () => {
     if (sessionAlertShown.current) return;
 
+    // A 401 while browsing as a guest isn't an expired session — never show the
+    // "Session expired" prompt (or redirect to Login) to someone who wasn't logged in.
+    const token = await SecureStore.getItemAsync('accessToken').catch(() => null);
+    if (!token) return;
+
     sessionAlertShown.current = true;
 
     Alert.alert(
