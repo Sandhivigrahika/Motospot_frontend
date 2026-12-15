@@ -801,4 +801,4 @@ const styles = StyleSheet.create({
   infoModalCloseText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 });
 
-export default BookingScreen;
+export default BookingScreen;

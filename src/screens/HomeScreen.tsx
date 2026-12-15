@@ -71,54 +71,48 @@ const posters: Poster[] = [
 ];
 
 const services = [
-
   {
     id: 'ev-repair',
     title: 'EV REPAIR',
-    subtitle: 'For electric Vehicles',
-    icon: "battery-half-outline",
-    serviceType: "EV Repair"
+    subtitle: 'Electric scooters & bikes',
+    icon: 'battery-half-outline',
+    serviceType: 'EV Repair',
   },
-
   {
     id: 'general-service',
-    title: 'GENERAL\nSERVICE',
-    subtitle: 'Comprehensive checks & fluid replacements.',
+    title: 'GENERAL SERVICE',
+    subtitle: 'Full check-up & oil change',
     icon: 'build-outline',
     serviceType: 'General Service',
   },
   {
     id: 'engine-repair',
-    title: 'ENGINE\nREPAIR',
-    subtitle: 'Diagnostic checks and rebuilds.',
+    title: 'ENGINE REPAIR',
+    subtitle: 'Diagnosis & rebuilds',
     icon: 'construct-outline',
     serviceType: 'Engine Repair',
   },
   {
     id: 'dent-paint',
-    title: 'DENT &\nPAINT',
-    subtitle: 'Full bodywork paint restoration.',
+    title: 'DENT & PAINT',
+    subtitle: 'Bodywork & paint touch-ups',
     icon: 'color-wand-outline',
     serviceType: 'Dent & Paint',
   },
   {
     id: 'accident-repair',
-    title: 'ACCIDENT\nREPAIR',
-    subtitle: 'Damage checks and repair support.',
+    title: 'ACCIDENT REPAIR',
+    subtitle: 'Damage check & repairs',
     icon: 'warning-outline',
     serviceType: 'Accident Repair',
   },
   {
     id: 'minor-service',
     title: 'MINOR SERVICE',
-    subtitle: 'at your doorstep',
+    subtitle: 'Quick fixes at your doorstep',
     icon: 'home-outline',
-    serviceType: 'Minor Service'
+    serviceType: 'Minor Service',
   },
-
-  
-
-
 ];
 
 export default function HomeScreen({ navigation }: any) {
@@ -264,16 +258,36 @@ export default function HomeScreen({ navigation }: any) {
       activeOpacity={0.9}
       style={styles.serviceCard}
       onPress={() => handleServicePress(service.serviceType)}
+      accessibilityRole="button"
+      accessibilityLabel={`${service.serviceType}: ${service.subtitle}`}
     >
+      {/* Subtle top-to-bottom gradient: slightly lighter at the top for depth */}
+      <LinearGradient
+        colors={['#1B1F22', '#101214']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
       <View style={styles.serviceGlow} />
 
-      <View style={styles.serviceTextBlock}>
-        <Text style={styles.serviceTitle}>{service.title}</Text>
-        <Text style={styles.serviceSubtitle}>{service.subtitle}</Text>
+      {/* Top: icon + arrow; bottom: title + one-line description. Fixed card height keeps the grid even. */}
+      <View style={styles.serviceTopRow}>
+        <View style={styles.serviceIconWrap}>
+          <Ionicons name={service.icon as any} size={22} color={COLORS.primary} />
+        </View>
+        <View style={styles.serviceArrow}>
+          <Ionicons name="arrow-forward" size={14} color={COLORS.textSecondary} />
+        </View>
       </View>
 
-      <View style={styles.serviceIconWrap}>
-        <Ionicons name={service.icon as any} size={30} color={COLORS.primary} />
+      <View style={styles.serviceTextBlock}>
+        <Text style={styles.serviceTitle} numberOfLines={2}>
+          {service.title}
+        </Text>
+        <Text style={styles.serviceSubtitle} numberOfLines={2}>
+          {service.subtitle}
+        </Text>
       </View>
     </TouchableOpacity>
   );
@@ -685,55 +699,67 @@ const styles = StyleSheet.create({
   },
   serviceCard: {
     width: '100%',
-    minHeight: 138,
-    backgroundColor: COLORS.surface,
-    borderRadius: 22,
+    height: 158, // fits a 2-line title + 2-line description on small phones
+    backgroundColor: COLORS.surface, // fallback under the gradient
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.83)',
+    borderColor: COLORS.border,
     padding: 14,
-    marginBottom: 2,
+    justifyContent: 'space-between',
     overflow: 'hidden',
     shadowColor: COLORS.shadow,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.24,
     shadowRadius: 14,
     elevation: 6,
-    justifyContent: 'space-between',
   },
   serviceGlow: {
     position: 'absolute',
-    top: -18,
-    left: -12,
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: 'rgba(134, 99, 99, 0.09)',
+    top: -45,
+    right: -45,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(166, 244, 0, 0.07)',
   },
   serviceTextBlock: {
-    paddingRight: 12,
+    marginTop: 10,
   },
   serviceTitle: {
-    fontSize: 15,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: 0.3,
     color: COLORS.text,
     lineHeight: 18,
-    marginBottom: 8,
+    marginBottom: 3,
   },
   serviceSubtitle: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 16,
     color: COLORS.textMuted,
   },
   serviceIconWrap: {
-    alignSelf: 'flex-end',
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: COLORS.primarySoft,   // ba(255,255,255,0.04)
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: COLORS.primarySoft,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(166,244,0,0.22)',                // 'rgba(255,255,255,0.08)',
+    borderColor: 'rgba(166, 244, 0, 0.22)',
+  },
+  serviceTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  serviceArrow: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   quickActionsCard: {
     backgroundColor: COLORS.surface,
